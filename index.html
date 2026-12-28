@@ -75,6 +75,7 @@
                      : " &middot; fora da lista desta versão");
 
     var target = "jb.html" + location.search;
+    if (fwnum === 1404) target = "1404/index.html" + location.search;
     function go() { setState("Iniciando desbloqueio...", "warn"); location.replace(target); }
 
     function waitForTap(msg, action) {
