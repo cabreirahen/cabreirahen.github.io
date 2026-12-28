@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabreira Store · PS4 14.04 Desbloqueio</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#0a0d12;color:#e8f2f7;
+    font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.5;
+    user-select:none;-webkit-user-select:none}
+
+  #debug,#output{display:none}
+
+  .container{width:100%;height:100%;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;padding:40px 20px}
+
+  .header{margin-bottom:40px;text-align:center}
+  .header h1{font-size:36px;font-weight:bold;letter-spacing:2px;margin-bottom:10px}
+  .header p{font-size:14px;color:#999}
+
+  .button-area{margin:30px 0;width:100%;max-width:450px}
+
+  #action-btn{width:100%;padding:35px 15px;border:2px solid #4a9d6f;
+    border-radius:12px;background:#0f1620;color:#6de8b8;font-size:44px;
+    font-weight:bold;letter-spacing:3px;cursor:pointer;transition:all 0.2s}
+
+  #action-btn:focus{outline:none;border-color:#6de8b8;box-shadow:0 0 10px rgba(109,232,184,0.3)}
+
+  #action-btn:disabled{color:#6a7a8a;border-color:#3a4555;opacity:0.6;cursor:not-allowed}
+
+  #action-btn.success{border-color:#5ac582;color:#5ac582;background:#0d1818}
+  #action-btn.error{border-color:#ff6b6b;color:#ff6b6b;background:#1a0a0a}
+
+  .progress-bar{width:100%;max-width:450px;height:6px;background:#1a2230;
+    border-radius:3px;overflow:hidden;margin:25px 0}
+
+  #progress-fill{height:100%;width:0%;background:#6de8b8;transition:width 0.3s}
+  #progress-fill.success{background:#5ac582}
+  #progress-fill.error{background:#ff6b6b}
+
+  .status-text{color:#7a8899;font-size:14px;font-family:Courier,monospace;
+    text-align:center;min-height:24px;margin-top:12px}
+
+  .status-text.ok{color:#5ac582}
+  .status-text.error{color:#ff6b6b}
+
+  .signature{margin-top:60px;text-align:center;font-size:12px;color:#555}
+</style>
+</head>
+<body>
+
+<div id="debug"></div><div id="output"></div>
+
+<div class="container">
+  <div class="header">
+    <h1>PS4 14.04</h1>
+    <p>DESBLOQUEIO · CABREIRA</p>
+  </div>
+
+  <div class="button-area">
+    <button id="action-btn" disabled>AGUARDE</button>
+  </div>
+
+  <div class="progress-bar">
+    <div id="progress-fill"></div>
+  </div>
+
+  <div class="status-text" id="status-msg"></div>
+
+  <div class="signature">
+    <p>Caso precise de ajuda: (48) 98822-3759</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var S = "h1=1&repl=1&verbose=1&slots=5000000&primattempts=3";
+  var P = location.pathname;
+  function U(q){
+    try{history.replaceState(null,"",q?P+"?"+q:P);}catch(e){}
+  }
+  if(location.search.indexOf("slots=")<0)U(S);
+  window.__cleanBar=function(){U("")};
+})();
+</script>
+
+<script>
+(function(){
+  var B=document.getElementById("action-btn"),
+      M=document.getElementById("status-msg"),
+      F=document.getElementById("progress-fill"),
+      R=false,C=false;
+
+  function fetch_json(url,callback){
+    var xhr=new XMLHttpRequest();
+    xhr.open("GET",url+(url.indexOf("?")<0?"?":"&")+"_="+(+new Date()),true);
+    xhr.onreadystatechange=function(){
+      if(xhr.readyState!==4)return;
+      var obj=null;
+      try{obj=JSON.parse(xhr.responseText);}catch(e){}
+      callback(xhr.status,obj);
+    };
+    try{xhr.send(null);}catch(e){callback(0,null);}
+  }
+
+  var init_timeout=0,init_timer=setInterval(function(){
+    init_timeout+=1000;
+    fetch_json("/jailbreak_status",function(st,j){
+      if(j&&j.console_connected&&!R&&!C){
+        R=true;
+        clearInterval(init_timer);
+        if(window.__cleanBar)window.__cleanBar();
+        B.disabled=false;
+        B.textContent="PRESSIONE";
+        B.style.color="#6de8b8";
+        M.textContent="";
+        try{B.focus();}catch(e){}
+      }
+    });
+    if(init_timeout>240000&&!R){
+      clearInterval(init_timer);
+      B.className="error";
+      M.className="error";
+      M.textContent="Console nao respondeu - reinicie PS4 e recarregue";
+    }
+  },1000);
+
+  B.onclick=function(){
+    if(B.disabled||C)return;
+    C=true;
+    B.disabled=true;
+    B.textContent="EXECUTANDO";
+    M.className="";
+    M.textContent="";
+
+    fetch_json("/jailbreak_start",function(st,j){
+      if(!j||!j.ok){
+        B.className="error";
+        M.className="error";
+        M.textContent=(j&&j.reason)||("Erro HTTP "+st);
+        C=false;
+        B.disabled=false;
+        B.textContent="PRESSIONE";
+        return;
+      }
+
+      var poll=setInterval(function(){
+        fetch_json("/jailbreak_status",function(st2,k){
+          if(!k)return;
+          var total=k.total_steps||7;
+          var pct=Math.round((k.current_step||0)/total*100);
+          F.style.width=pct+"%";
+
+          if(k.phase==="running"){
+            B.textContent="RUN "+(k.current_step||0)+"/"+total;
+            M.textContent=k.message||"";
+          }
+          else if(k.phase==="done"){
+            clearInterval(poll);
+            F.className="success";
+            F.style.width="100%";
+            B.className="success";
+            B.textContent="CONCLUIDO";
+            M.className="ok";
+            M.textContent="GoldHEN ativo";
+          }
+          else if(k.phase==="failed"){
+            clearInterval(poll);
+            F.className="error";
+            B.className="error";
+            B.textContent="FALHOU";
+            M.className="error";
+            M.textContent=k.failure||"Parado";
+          }
+        });
+      },1000);
+    });
+  };
+})();
+</script>
+
+<script>
+(function(){
+  var m=document.createElement("script");
+  m.type="module";
+  m.src="./chain_afunix.js?v=cabreira-1404";
+  document.body.appendChild(m);
+})();
+</script>
+
+</body>
+</html>
